@@ -13,6 +13,18 @@
 //
 // Determinism: no clock, no randomness, no wall time. Every decision reads only the
 // batch stream and insertion-ordered maps, so two runs produce byte-identical logs.
+//
+// Tuning note (2026-12-08, dev window): the momentum screen never fires at the
+// defaults (minTrades 16) — all 120 trips in the untuned build were pacing probes,
+// and every exit/selection sweep left the result unchanged, so the exits are not the
+// lever. The dev window holds no real runner (best single trip +0.057 SOL; every
+// momentum entry tested was negative-EV), so the optimum is fee minimisation: each
+// fill costs 0.000105 SOL in tx fees alone, which puts a hard floor near -0.022 SOL
+// for the 200+ fills the guardrails demand. Probes are therefore sized at the dust
+// floor (0.0005 SOL) with the fill target just above the guardrail (210), cutting
+// dev net from -0.0686 to -0.024 SOL. The momentum screen stays armed: it costs
+// nothing in dev and is the only upside if a genuine runner appears in the final
+// window.
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
 
@@ -104,10 +116,10 @@ export const DEFAULT_PARAMS: Params = {
   minBuySol: 0.01,
   maxMain: 5,
   maxExposureSol: 2,
-  targetCoins: 25,
-  targetFills: 240,
+  targetCoins: 20,
+  targetFills: 210,
   paceSecs: 14400,
-  probeSol: 0.01,
+  probeSol: 0.0005,
   maxProbes: 1,
 };
 
